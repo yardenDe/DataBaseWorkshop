@@ -1,0 +1,57 @@
+services:
+  backend:
+    build:
+      context: ./backend
+
+    environment:
+      DATABASE_URL: oracle+oracledb://concordance:Concordance123@db:1521/?service_name=FREEPDB1
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ./data:/app/data
+      - ./backend:/app
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+  frontend:
+    build:
+      context: ./frontend
+
+    environment:
+      API_BASE_URL: http://backend:8000
+
+    ports:
+      - "3000:3000"
+
+    depends_on:
+      - backend
+
+
+  db:
+    image: gvenzl/oracle-free:slim
+
+    environment:
+      ORACLE_PASSWORD: Oracle123
+      APP_USER: concordance
+      APP_USER_PASSWORD: Concordance123
+
+    ports:
+      - "1521:1521"
+
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+
+volumes:
+  oracle_data:
